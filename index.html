@@ -83,6 +83,18 @@
     .animate-spin-fast {
       animation: spin 0.8s linear infinite;
     }
+
+    /* Quest-type scoped hover/focus highlight for Lore & Session Notes toggle */
+    .quest-card.is-main .lore-toggle:hover,
+    .quest-card.is-main .lore-toggle:focus-visible {
+      color: #f5c542;
+      outline: none;
+    }
+    .quest-card.is-side .lore-toggle:hover,
+    .quest-card.is-side .lore-toggle:focus-visible {
+      color: #2dd4bf;
+      outline: none;
+    }
   </style>
 </head>
 <body class="font-sans antialiased min-h-screen selection:bg-[#f5c542]/30 selection:text-[#fef3c7]">
@@ -864,9 +876,10 @@
       }
 
       const closedOpacityClass = isClosed ? "opacity-75 hover:opacity-100" : "";
+      const questTypeClass = isMain ? "is-main" : "is-side";
 
       return `
-        <article class="bg-[#131c31] hover:bg-[#17223b] border border-[#23314d] ${leftBorderClass} rounded-xl p-4 sm:p-5 shadow-md shadow-black/25 transition-all ${closedOpacityClass}">
+        <article class="quest-card ${questTypeClass} bg-[#131c31] hover:bg-[#17223b] border border-[#23314d] ${leftBorderClass} rounded-xl p-4 sm:p-5 shadow-md shadow-black/25 transition-all ${closedOpacityClass}">
           <!-- Top Row: Type Badge, Status Pill, Last Updated -->
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -941,7 +954,7 @@
                   <button
                     type="button"
                     onclick="toggleLore('${escapeAttr(q.title)}', '${cardId}')"
-                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-[#f5c542] transition-colors cursor-pointer py-1"
+                    class="lore-toggle inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 transition-colors cursor-pointer py-1"
                     aria-expanded="${isExpanded}"
                     aria-controls="drawer-${cardId}"
                   >
