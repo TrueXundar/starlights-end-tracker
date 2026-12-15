@@ -387,44 +387,44 @@
         title: "The Harbor Lockdown",
         type: "Main Plot",
         status: "Active",
-        questGiver: "City Watch / Harbor Authorities",
-        location: "Waterdeep Harbor",
-        currentObjective: "Investigate why the harbor has been sealed and find a way to navigate the lockdown restrictions.",
-        rewardsStakes: "Freedom of movement and uncovering what the authorities are trying to keep in—or out.",
-        loreNotes: "Following the party's arrival, the harbor was abruptly locked down with heightened guard presence.\n- Check local docks and contacts for who ordered the closure.",
+        questGiver: "Marta (The White Sail) / Zolis",
+        location: "Murann, the City of Sails (Amn)",
+        currentObjective: "Speak with the Harbor Lord to figure out why she is keeping the harbor locked down.",
+        rewardsStakes: "Unblocking sea travel out of Murann; untangling harbor politics",
+        loreNotes: "- Harborlord Curinna Voss halted all outbound sailing approvals and imposed steep taxes on the harbor.\n- Clerk Zolis warned trouble is brewing inside the city, and suspicious sellswords are loitering along the roads.\n- Food is cheap locally because ships are not shipping out.\n- Harbormaster Ironkeel says he has no control on which ships leave the port, and to speak to the Harbor Lord.",
         lastUpdated: "Session 1"
       },
       {
-        title: "Eight Years Lost",
+        title: "The Shepard of Durnal",
         type: "Main Plot",
         status: "Active",
-        questGiver: "Self / Party Discovery",
-        location: "Unknown / Waterdeep",
-        currentObjective: "Piece together what happened during the missing eight years and why the party has no memory of the gap.",
-        rewardsStakes: "Recovering lost time, identities, and understanding who or what caused the gap.",
-        loreNotes: "Eight years have passed unaccounted for. Clues about the missing time may be tied to recent events in the city and the party's own pasts.",
+        questGiver: "Madame Eva",
+        location: "The Moonshae Isles",
+        currentObjective: "Travel to Durnal in the Moonshae Isles to find the Shepard of Durnal",
+        rewardsStakes: "Reconnecting with the world and finding a path back toward Nightstone",
+        loreNotes: "- After escaping the mists of Barovia, Leonora, Talon, Angus, and Vesper arrived on a sunlit coast outside Murann rather than Nightstone.\n- Marta at The White Sail revealed eight years have passed since they first entered Barovia.",
         lastUpdated: "Session 1"
       },
       {
         title: "The Moon-Ceremony of Selûne",
         type: "Side Quest",
         status: "Active",
-        questGiver: "Faithful of Selûne",
-        location: "Temple of Selûne",
-        currentObjective: "Attend or investigate the upcoming Moon-Ceremony of Selûne and see how it connects to current omens.",
-        rewardsStakes: "Favor of the temple and potential insight into celestial disturbances.",
-        loreNotes: "Rumors and preparations surround the upcoming lunar rite. Worth following up before the ceremony concludes.",
+        questGiver: "Moonmother Pyra Brightfang",
+        location: "Coastal Temple of Selûne, Murann",
+        currentObjective: "Return to the Temple of Selûne for the upcoming moon-ceremony.",
+        rewardsStakes: "Spiritual guidance and goodwill with the Temple of Selûne",
+        loreNotes: "- Vesper and Talon shared the chronicle of their survival in Strahd's domain with Moonmother Pyra Brightfang, an elder white dragonborn.\n- Moved by their ordeal, she invited Vesper to take part in an upcoming moon-ceremony.",
         lastUpdated: "Session 1"
       },
       {
         title: "Talon's Visions & the Hunted Beast",
         type: "Side Quest",
         status: "Active",
-        questGiver: "Talon",
-        location: "Outskirts / Wilds",
-        currentObjective: "Follow up on Talon's recurring visions and track down the truth behind the hunted beast.",
-        rewardsStakes: "Clarity for Talon's visions and preventing a threat from escalating.",
-        loreNotes: "Talon experienced vivid visions involving a hunted creature. Watch for matching tracks, omens, or local reports.",
+        questGiver: "Moonmother Pyra Brightfang",
+        location: "Distant Forest (beyond Murann)",
+        currentObjective: "Keep listening during meditation and watch for leads on the distant forest where a beast is being hunted.",
+        rewardsStakes: "Uncovering the origin of Talon's stirring powers",
+        loreNotes: "- Talon asked Pyra about the strange new powers stirring within him and his meditation visions—a soft breeze through high tree boughs and gentle rain on leaves.\n- Pyra pointed far beyond Murann toward a distant forest where a beast is being hunted and advised him to keep listening.",
         lastUpdated: "Session 1"
       }
     ];
@@ -966,16 +966,18 @@
     }
 
     /**
-     * Safely formats multi-paragraph free text and bullet points (- or • or *) into clean HTML.
+     * Safely formats multi-paragraph free text and bullet points (-, •, or *)
+     * into clean HTML with hanging-indent lists and starlight-gold markers.
      */
     function formatLoreNotes(text) {
       const lines = text.split(/\r?\n/);
+      const bulletRegex = /^\s*(?:[-•]\s*|\*\s+)(.+)$/;
       let html = "";
       let inList = false;
 
       for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
           if (inList) {
             html += "</ul>";
             inList = false;
@@ -983,18 +985,19 @@
           continue;
         }
 
-        if (line.startsWith("- ") || line.startsWith("• ") || line.startsWith("* ")) {
+        const bulletMatch = rawLine.match(bulletRegex);
+        if (bulletMatch) {
           if (!inList) {
-            html += '<ul class="list-disc list-inside space-y-1 text-slate-300 pl-1">';
+            html += '<ul class="list-disc list-outside pl-5 space-y-2 text-slate-300 marker:text-[#f5c542]/75">';
             inList = true;
           }
-          html += `<li>${escapeHtml(line.slice(2))}</li>`;
+          html += `<li class="pl-0.5 leading-relaxed">${escapeHtml(bulletMatch[1].trim())}</li>`;
         } else {
           if (inList) {
             html += "</ul>";
             inList = false;
           }
-          html += `<p>${escapeHtml(line)}</p>`;
+          html += `<p class="leading-relaxed">${escapeHtml(trimmed)}</p>`;
         }
       }
 
