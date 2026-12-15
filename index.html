@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlight's End — Party Quest Log</title>
+
+  <!-- Google Fonts: Inter for UI/body, Cinzel for campaign headers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Cinzel', 'Georgia', 'serif'],
+          },
+          colors: {
+            astral: {
+              bg: '#0b1020',
+              surface: '#0f172a',
+              card: '#131c31',
+              cardHover: '#18233d',
+              border: '#23314d',
+              gold: '#f5c542',
+              teal: '#2dd4bf',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Deep twilight / astral background with subtle celestial glow */
+    body {
+      background-color: #0b1020;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -15%, rgba(245, 197, 66, 0.09), transparent),
+        radial-gradient(ellipse 60% 35% at 88% 5%, rgba(45, 212, 191, 0.07), transparent);
+      background-attachment: fixed;
+      color: #e2e8f0;
+    }
+
+    /* Smooth accordion drawer for Lore & Session Notes */
+    .lore-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .lore-drawer.open {
+      grid-template-rows: 1fr;
+    }
+    .lore-drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Subtle dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1020;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23314d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #33466b;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen selection:bg-[#f5c542]/30 selection:text-[#fef3c7]">
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="mb-6 sm:mb-8">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <!-- Title, Subtitle & Live Sync Indicator -->
+        <div>
+          <div class="flex items-center gap-2.5">
+            <!-- Starlight Emblem SVG -->
+            <svg class="w-6 h-6 text-[#f5c542] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
+            </svg>
+            <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-wide text-slate-100">
+              Starlight's End
+            </h1>
+          </div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-400">
+            <span class="font-medium text-slate-300">Party Quest Log</span>
+            <span class="text-slate-600" aria-hidden="true">•</span>
+            <span id="syncIndicator" class="inline-flex items-center gap-1.5">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="syncText" class="text-slate-400">Syncing live sheet...</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Controls: Quick Stats + Refresh Button -->
+        <div class="flex flex-wrap items-center justify-between md:justify-end gap-2.5">
+          <!-- Quick Stats -->
+          <div class="flex items-center gap-2 text-xs font-medium">
+            <div class="px-2.5 py-1.5 rounded-lg bg-[#131c31] border border-[#23314d] flex items-center gap-1.5" title="Active Quests">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-slate-400">Active</span>
+              <span id="statActive" class="text-slate-100 font-semibold">0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[#131c31] border border-[#23314d] flex items-center gap-1.5" title="Main Plot Quests">
+              <span class="w-2 h-2 rounded-full bg-[#f5c542]"></span>
+              <span class="text-slate-400">Main</span>
+              <span id="statMain" class="text-slate-100 font-semibold">0</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[#131c31] border border-[#23314d] flex items-center gap-1.5" title="Completed Quests">
+              <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+              <span class="text-slate-400">Done</span>
+              <span id="statCompleted" class="text-slate-100 font-semibold">0</span>
+            </div>
+          </div>
+
+          <!-- Refresh Button -->
+          <button
+            id="refreshBtn"
+            type="button"
+            onclick="refreshQuests()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#131c31] hover:bg-[#1c2845] border border-[#23314d] hover:border-[#2dd4bf]/50 text-xs font-medium text-slate-200 hover:text-[#2dd4bf] transition-all cursor-pointer"
+            title="Fetch latest updates from Google Sheet"
+          >
+            <svg id="refreshIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== FALLBACK WARNING BANNER ==================== -->
+    <div
+      id="fallbackBanner"
+      class="hidden mb-5 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm"
+      role="alert"
+    >
+      <div class="flex items-start sm:items-center gap-2.5 text-amber-200">
+        <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span id="fallbackMessage">Couldn't reach the live Google Sheet. Showing cached Session 1 quests.</span>
+      </div>
+      <button
+        type="button"
+        onclick="refreshQuests()"
+        class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+      >
+        Retry Sync
+      </button>
+    </div>
+
+    <!-- ==================== SEARCH & FILTER BAR ==================== -->
+    <section class="mb-6 bg-[#131c31]/90 border border-[#23314d] rounded-xl p-3.5 sm:p-4 shadow-lg shadow-black/25">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Instant Search Input -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search quests, NPCs, locations, objectives, rewards, or lore..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm bg-[#0b1020] border border-[#23314d] rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#f5c542]/70 focus:ring-1 focus:ring-[#f5c542]/40 transition-colors"
+            oninput="handleSearch(this.value)"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            onclick="clearSearch()"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+            aria-label="Clear search"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Type Filter Toggle -->
+        <div class="inline-flex rounded-lg bg-[#0b1020] p-1 border border-[#23314d] self-start md:self-auto shrink-0" role="group" aria-label="Filter by quest type">
+          <button type="button" data-type-filter="All" onclick="setTypeFilter('All')" class="type-pill px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            All Types
+          </button>
+          <button type="button" data-type-filter="Main Plot" onclick="setTypeFilter('Main Plot')" class="type-pill px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            Main Plot
+          </button>
+          <button type="button" data-type-filter="Side Quest" onclick="setTypeFilter('Side Quest')" class="type-pill px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer">
+            Side Quest
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Filter Pills & Expand/Collapse All -->
+      <div class="mt-3 pt-3 border-t border-[#23314d]/70 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+          <button type="button" data-status-filter="Open" onclick="setStatusFilter('Open')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            Open (Active &amp; Blocked)
+          </button>
+          <button type="button" data-status-filter="All" onclick="setStatusFilter('All')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            All
+          </button>
+          <button type="button" data-status-filter="Active" onclick="setStatusFilter('Active')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            Active
+          </button>
+          <button type="button" data-status-filter="Blocked" onclick="setStatusFilter('Blocked')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            Blocked
+          </button>
+          <button type="button" data-status-filter="Completed" onclick="setStatusFilter('Completed')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            Completed
+          </button>
+          <button type="button" data-status-filter="Failed" onclick="setStatusFilter('Failed')" class="status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer">
+            Failed
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs">
+          <span id="resultsCount" class="text-slate-400"></span>
+          <button
+            id="toggleAllBtn"
+            type="button"
+            onclick="toggleExpandAll()"
+            class="text-[#2dd4bf] hover:text-[#5eead4] font-medium transition-colors cursor-pointer"
+          >
+            Expand All Notes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUEST LIST ==================== -->
+    <main id="questList" class="space-y-4">
+      <!-- Quest cards are rendered here dynamically -->
+    </main>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-14 px-6 bg-[#131c31]/60 border border-[#23314d] border-dashed rounded-xl">
+      <svg class="w-10 h-10 text-slate-500 mx-auto mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="9" y1="15" x2="15" y2="15"></line>
+      </svg>
+      <p class="text-slate-300 font-medium">No quests match your current filters</p>
+      <p class="text-slate-500 text-sm mt-1">Try clearing your search or switching to "All" statuses.</p>
+      <button
+        type="button"
+        onclick="resetFilters()"
+        class="mt-4 px-4 py-2 text-xs font-medium rounded-lg bg-[#23314d] hover:bg-[#2f4166] text-slate-200 transition-colors cursor-pointer"
+      >
+        Reset Filters
+      </button>
+    </div>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="mt-10 pt-5 border-t border-[#23314d]/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Starlight's End Campaign Journal • Read-Only Party View</span>
+      <button
+        type="button"
+        onclick="openDataSourceModal()"
+        class="text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+      >
+        Change Data Source
+      </button>
+    </footer>
+  </div>
+
+  <!-- ==================== DISCREET DATA SOURCE MODAL ==================== -->
+  <div
+    id="dataSourceModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dataSourceModalTitle"
+    onclick="if(event.target === this) closeDataSourceModal()"
+  >
+    <div class="w-full max-w-lg bg-[#131c31] border border-[#23314d] rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#23314d]">
+        <h2 id="dataSourceModalTitle" class="font-display text-base font-semibold text-slate-100">
+          Change Data Source (DM Tool)
+        </h2>
+        <button
+          type="button"
+          onclick="closeDataSourceModal()"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-[#23314d] transition-colors cursor-pointer"
+          aria-label="Close modal"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm">
+        <p class="text-xs text-slate-400 leading-relaxed">
+          By default, this page loads your live <strong class="text-slate-200">Starlight's End</strong> Google Sheet. You can temporarily test a different published CSV URL in this browser below.
+        </p>
+
+        <div>
+          <label for="customCsvUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-[#f5c542] mb-1.5">
+            Published CSV URL
+          </label>
+          <input
+            id="customCsvUrlInput"
+            type="url"
+            placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
+            class="w-full px-3.5 py-2.5 text-xs bg-[#0b1020] border border-[#23314d] rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#2dd4bf]"
+          />
+        </div>
+
+        <div id="modalStatusMsg" class="hidden px-3 py-2 rounded-lg text-xs"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onclick="restoreDefaultSheet()"
+            class="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            Restore Default Campaign Sheet
+          </button>
+          <button
+            id="applyCustomUrlBtn"
+            type="button"
+            onclick="applyCustomSheetUrl()"
+            class="px-4 py-2 rounded-lg bg-[#f5c542] hover:bg-[#f7d063] text-[#0b1020] font-semibold text-xs transition-colors cursor-pointer"
+          >
+            Load CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 px-4 py-2.5 rounded-xl bg-[#18233d] border border-[#2dd4bf]/50 text-slate-100 text-xs font-medium shadow-xl flex items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="w-2 h-2 rounded-full bg-[#2dd4bf]"></span>
+    <span id="toastText">Quest log synced</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Default live Google Sheet CSV URL for Starlight's End
+    const DEFAULT_SHEET_CSV_URL =
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvkSasUpzplQgEvnO-lWUrCxeAF84dlSkAyZhDc7cvjOk4TzTSgPAHhJTAPuOirjYV-32W-Gceb8tX/pub?gid=0&single=true&output=csv";
+
+    const CUSTOM_URL_STORAGE_KEY = "starlights_end_custom_csv_url";
+
+    // Fallback Session 1 quests (displayed only if the live fetch fails)
+    const FALLBACK_QUESTS = [
+      {
+        title: "The Harbor Lockdown",
+        type: "Main Plot",
+        status: "Active",
+        questGiver: "City Watch / Harbor Authorities",
+        location: "Waterdeep Harbor",
+        currentObjective: "Investigate why the harbor has been sealed and find a way to navigate the lockdown restrictions.",
+        rewardsStakes: "Freedom of movement and uncovering what the authorities are trying to keep in—or out.",
+        loreNotes: "Following the party's arrival, the harbor was abruptly locked down with heightened guard presence.\n- Check local docks and contacts for who ordered the closure.",
+        lastUpdated: "Session 1"
+      },
+      {
+        title: "Eight Years Lost",
+        type: "Main Plot",
+        status: "Active",
+        questGiver: "Self / Party Discovery",
+        location: "Unknown / Waterdeep",
+        currentObjective: "Piece together what happened during the missing eight years and why the party has no memory of the gap.",
+        rewardsStakes: "Recovering lost time, identities, and understanding who or what caused the gap.",
+        loreNotes: "Eight years have passed unaccounted for. Clues about the missing time may be tied to recent events in the city and the party's own pasts.",
+        lastUpdated: "Session 1"
+      },
+      {
+        title: "The Moon-Ceremony of Selûne",
+        type: "Side Quest",
+        status: "Active",
+        questGiver: "Faithful of Selûne",
+        location: "Temple of Selûne",
+        currentObjective: "Attend or investigate the upcoming Moon-Ceremony of Selûne and see how it connects to current omens.",
+        rewardsStakes: "Favor of the temple and potential insight into celestial disturbances.",
+        loreNotes: "Rumors and preparations surround the upcoming lunar rite. Worth following up before the ceremony concludes.",
+        lastUpdated: "Session 1"
+      },
+      {
+        title: "Talon's Visions & the Hunted Beast",
+        type: "Side Quest",
+        status: "Active",
+        questGiver: "Talon",
+        location: "Outskirts / Wilds",
+        currentObjective: "Follow up on Talon's recurring visions and track down the truth behind the hunted beast.",
+        rewardsStakes: "Clarity for Talon's visions and preventing a threat from escalating.",
+        loreNotes: "Talon experienced vivid visions involving a hunted creature. Watch for matching tracks, omens, or local reports.",
+        lastUpdated: "Session 1"
+      }
+    ];
+
+    // Application State
+    const state = {
+      quests: [],
+      searchQuery: "",
+      statusFilter: "Open", // Default: Active + Blocked
+      typeFilter: "All",
+      expandedIds: new Set(),
+      activeUrl: DEFAULT_SHEET_CSV_URL,
+      isLive: false,
+      lastSyncedAt: null
+    };
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedCustomUrl = localStorage.getItem(CUSTOM_URL_STORAGE_KEY);
+      if (savedCustomUrl && savedCustomUrl.trim()) {
+        state.activeUrl = savedCustomUrl.trim();
+      }
+      document.getElementById("customCsvUrlInput").value = state.activeUrl;
+      fetchAndRenderQuests(state.activeUrl, false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDataSourceModal();
+      }
+    });
+
+    // ==================== RFC-4180 CSV PARSER ====================
+    /**
+     * Parses CSV text into a 2D array of strings.
+     * Handles quoted fields, commas inside quotes, escaped double quotes (""),
+     * and multi-line text inside cells (\r\n or \n).
+     */
+    function parseCSV(text) {
+      const rows = [];
+      let currentRow = [];
+      let currentField = "";
+      let inQuotes = false;
+
+      // Strip UTF-8 BOM if present
+      const cleanText = text.replace(/^\uFEFF/, "");
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const char = cleanText[i];
+        const nextChar = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (char === '"' && nextChar === '"') {
+            currentField += '"';
+            i++; // Skip escaped quote
+          } else if (char === '"') {
+            inQuotes = false;
+          } else {
+            currentField += char;
+          }
+        } else {
+          if (char === '"') {
+            inQuotes = true;
+          } else if (char === ",") {
+            currentRow.push(currentField);
+            currentField = "";
+          } else if (char === "\r" && nextChar === "\n") {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = "";
+            i++; // Skip \n
+          } else if (char === "\n" || char === "\r") {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = "";
+          } else {
+            currentField += char;
+          }
+        }
+      }
+
+      if (currentField.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+      }
+
+      return rows;
+    }
+
+    /**
+     * Maps parsed CSV rows into normalized Quest objects using resilient
+     * case-insensitive header matching for the 9 expected columns.
+     */
+    function mapCsvToQuests(rows) {
+      if (!rows || rows.length < 2) {
+        throw new Error("The CSV sheet is empty or only contains headers.");
+      }
+
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      const findCol = (candidates) => {
+        for (const name of candidates) {
+          const idx = headers.indexOf(name);
+          if (idx !== -1) return idx;
+        }
+        return -1;
+      };
+
+      const colMap = {
+        title: findCol(["title", "quest", "quest title", "name"]),
+        type: findCol(["type", "quest type", "category"]),
+        status: findCol(["status", "state"]),
+        questGiver: findCol(["quest giver", "giver", "npc", "source"]),
+        location: findCol(["location", "region", "place"]),
+        currentObjective: findCol(["current objective", "objective", "next step", "current objective / next step"]),
+        rewardsStakes: findCol(["rewards / stakes", "reward / stakes", "rewards", "reward", "stakes", "promised reward"]),
+        loreNotes: findCol(["lore & session notes", "lore and session notes", "lore", "notes", "session notes"]),
+        lastUpdated: findCol(["last updated", "updated", "date", "session"])
+      };
+
+      if (colMap.title === -1) {
+        throw new Error("Missing 'Title' column in the CSV header row.");
+      }
+
+      const getVal = (row, idx) => (idx !== -1 && row[idx] !== undefined ? row[idx].trim() : "");
+
+      const quests = [];
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const title = getVal(row, colMap.title);
+        if (!title) continue; // Skip empty rows
+
+        const rawType = getVal(row, colMap.type).toLowerCase();
+        const type = rawType.includes("main") ? "Main Plot" : "Side Quest";
+
+        const rawStatus = getVal(row, colMap.status).toLowerCase();
+        let status = "Active";
+        if (rawStatus.includes("block")) status = "Blocked";
+        else if (rawStatus.includes("comp") || rawStatus.includes("done")) status = "Completed";
+        else if (rawStatus.includes("fail")) status = "Failed";
+
+        quests.push({
+          title,
+          type,
+          status,
+          questGiver: getVal(row, colMap.questGiver) || "Unknown",
+          location: getVal(row, colMap.location) || "Unspecified",
+          currentObjective: getVal(row, colMap.currentObjective) || "No current objective recorded.",
+          rewardsStakes: getVal(row, colMap.rewardsStakes) || "Unknown",
+          loreNotes: getVal(row, colMap.loreNotes),
+          lastUpdated: getVal(row, colMap.lastUpdated)
+        });
+      }
+
+      if (quests.length === 0) {
+        throw new Error("No quest rows were found in the CSV.");
+      }
+
+      return quests;
+    }
+
+    // ==================== LIVE DATA FETCHING ====================
+    async function fetchAndRenderQuests(url, showToastOnSuccess = false) {
+      setSyncLoading(true);
+
+      try {
+        const separator = url.includes("?") ? "&" : "?";
+        const cacheBustedUrl = `${url}${separator}_=${Date.now()}`;
+
+        const response = await fetch(cacheBustedUrl, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} while fetching sheet.`);
+        }
+
+        const csvText = await response.text();
+        if (csvText.trim().startsWith("<!DOCTYPE html") || csvText.trim().startsWith("<html")) {
+          throw new Error("Received HTML instead of CSV. Check that the sheet is published as CSV.");
+        }
+
+        const rows = parseCSV(csvText);
+        const parsedQuests = mapCsvToQuests(rows);
+
+        state.quests = parsedQuests;
+        state.activeUrl = url;
+        state.isLive = true;
+        state.lastSyncedAt = new Date();
+
+        hideFallbackBanner();
+        renderAll();
+
+        if (showToastOnSuccess) {
+          showToast(`Synced ${parsedQuests.length} quests from Google Sheet`);
+        }
+        return true;
+      } catch (err) {
+        console.warn("Live sheet fetch failed, using Session 1 fallback:", err);
+        state.isLive = false;
+        if (state.quests.length === 0) {
+          state.quests = [...FALLBACK_QUESTS];
+        }
+        showFallbackBanner("Couldn't reach the live Google Sheet (offline or restricted preview). Showing Session 1 fallback quests.");
+        renderAll();
+        return false;
+      } finally {
+        setSyncLoading(false);
+      }
+    }
+
+    function refreshQuests() {
+      fetchAndRenderQuests(state.activeUrl, true);
+    }
+
+    function setSyncLoading(isLoading) {
+      const icon = document.getElementById("refreshIcon");
+      const btn = document.getElementById("refreshBtn");
+      if (isLoading) {
+        icon.classList.add("animate-spin-fast");
+        btn.disabled = true;
+      } else {
+        icon.classList.remove("animate-spin-fast");
+        btn.disabled = false;
+      }
+    }
+
+    function showFallbackBanner(msg) {
+      const banner = document.getElementById("fallbackBanner");
+      document.getElementById("fallbackMessage").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function hideFallbackBanner() {
+      document.getElementById("fallbackBanner").classList.add("hidden");
+    }
+
+    // ==================== FILTERING & SEARCH ====================
+    function handleSearch(value) {
+      state.searchQuery = value.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", state.searchQuery.length === 0);
+      renderQuestList();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      handleSearch("");
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      renderFilterPills();
+      renderQuestList();
+    }
+
+    function setTypeFilter(type) {
+      state.typeFilter = type;
+      renderFilterPills();
+      renderQuestList();
+    }
+
+    function resetFilters() {
+      state.searchQuery = "";
+      state.statusFilter = "All";
+      state.typeFilter = "All";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      renderFilterPills();
+      renderQuestList();
+    }
+
+    function getFilteredQuests() {
+      return state.quests.filter((q) => {
+        if (state.statusFilter === "Open") {
+          if (q.status !== "Active" && q.status !== "Blocked") return false;
+        } else if (state.statusFilter !== "All") {
+          if (q.status !== state.statusFilter) return false;
+        }
+
+        if (state.typeFilter !== "All" && q.type !== state.typeFilter) {
+          return false;
+        }
+
+        if (state.searchQuery) {
+          const haystack = [
+            q.title,
+            q.questGiver,
+            q.location,
+            q.currentObjective,
+            q.rewardsStakes,
+            q.loreNotes
+          ].join(" ").toLowerCase();
+          if (!haystack.includes(state.searchQuery)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    // ==================== EXPAND / COLLAPSE ====================
+    function toggleLore(questTitle, cardId) {
+      const drawer = document.getElementById(`drawer-${cardId}`);
+      const chevron = document.getElementById(`chevron-${cardId}`);
+      if (!drawer) return;
+
+      if (state.expandedIds.has(questTitle)) {
+        state.expandedIds.delete(questTitle);
+        drawer.classList.remove("open");
+        if (chevron) chevron.classList.remove("rotate-180");
+      } else {
+        state.expandedIds.add(questTitle);
+        drawer.classList.add("open");
+        if (chevron) chevron.classList.add("rotate-180");
+      }
+      updateToggleAllButton();
+    }
+
+    function toggleExpandAll() {
+      const visibleWithLore = getFilteredQuests().filter((q) => q.loreNotes && q.loreNotes.trim().length > 0);
+      const allExpanded = visibleWithLore.length > 0 && visibleWithLore.every((q) => state.expandedIds.has(q.title));
+
+      if (allExpanded) {
+        visibleWithLore.forEach((q) => state.expandedIds.delete(q.title));
+      } else {
+        visibleWithLore.forEach((q) => state.expandedIds.add(q.title));
+      }
+
+      renderQuestList();
+    }
+
+    function updateToggleAllButton() {
+      const btn = document.getElementById("toggleAllBtn");
+      const visibleWithLore = getFilteredQuests().filter((q) => q.loreNotes && q.loreNotes.trim().length > 0);
+
+      if (visibleWithLore.length === 0) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      btn.classList.remove("hidden");
+      const allExpanded = visibleWithLore.every((q) => state.expandedIds.has(q.title));
+      btn.textContent = allExpanded ? "Collapse All Notes" : "Expand All Notes";
+    }
+
+    // ==================== RENDERING ====================
+    function renderAll() {
+      renderHeader();
+      renderFilterPills();
+      renderQuestList();
+    }
+
+    function renderHeader() {
+      const activeCount = state.quests.filter((q) => q.status === "Active").length;
+      const mainCount = state.quests.filter((q) => q.type === "Main Plot").length;
+      const completedCount = state.quests.filter((q) => q.status === "Completed").length;
+
+      document.getElementById("statActive").textContent = activeCount;
+      document.getElementById("statMain").textContent = mainCount;
+      document.getElementById("statCompleted").textContent = completedCount;
+
+      const syncDot = document.getElementById("syncDot");
+      const syncText = document.getElementById("syncText");
+
+      if (state.isLive && state.lastSyncedAt) {
+        const timeStr = state.lastSyncedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        syncDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        syncText.textContent = `Live Sync • Updated ${timeStr}`;
+      } else {
+        syncDot.className = "w-2 h-2 rounded-full bg-amber-400";
+        syncText.textContent = "Offline Fallback";
+      }
+    }
+
+    function renderFilterPills() {
+      document.querySelectorAll(".status-pill").forEach((btn) => {
+        const val = btn.getAttribute("data-status-filter");
+        const isActive = val === state.statusFilter;
+        btn.className = isActive
+          ? "status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer bg-[#f5c542]/15 border-[#f5c542]/60 text-[#fde68a]"
+          : "status-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer bg-[#0b1020]/70 border-[#23314d] text-slate-400 hover:text-slate-200 hover:border-slate-500";
+      });
+
+      document.querySelectorAll(".type-pill").forEach((btn) => {
+        const val = btn.getAttribute("data-type-filter");
+        const isActive = val === state.typeFilter;
+        btn.className = isActive
+          ? "type-pill px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer bg-[#23314d] text-slate-100 shadow-sm"
+          : "type-pill px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer text-slate-400 hover:text-slate-200";
+      });
+    }
+
+    function renderQuestList() {
+      const container = document.getElementById("questList");
+      const emptyState = document.getElementById("emptyState");
+      const resultsCount = document.getElementById("resultsCount");
+
+      const filtered = getFilteredQuests();
+      resultsCount.textContent = `Showing ${filtered.length} of ${state.quests.length}`;
+      updateToggleAllButton();
+
+      if (filtered.length === 0) {
+        container.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      container.innerHTML = filtered.map((q, index) => buildQuestCardHtml(q, index)).join("");
+    }
+
+    function buildQuestCardHtml(q, index) {
+      const cardId = `quest-${index}-${q.title.replace(/[^a-z0-9]/gi, "").slice(0, 12)}`;
+      const isExpanded = state.expandedIds.has(q.title);
+      const isMain = q.type === "Main Plot";
+      const isClosed = q.status === "Completed" || q.status === "Failed";
+      const hasLore = q.loreNotes && q.loreNotes.trim().length > 0;
+
+      // Accent border & Type badge
+      const leftBorderClass = isMain
+        ? "border-l-4 border-l-[#f5c542]"
+        : "border-l-4 border-l-[#2dd4bf]";
+
+      const typeBadgeClass = isMain
+        ? "bg-[#f5c542]/15 text-[#fde68a] border-[#f5c542]/35"
+        : "bg-[#2dd4bf]/10 text-[#5eead4] border-[#2dd4bf]/30";
+
+      // Status pill styling
+      let statusBadgeClass = "bg-emerald-500/15 text-emerald-300 border-emerald-500/35";
+      let statusDotClass = "bg-emerald-400";
+      if (q.status === "Blocked") {
+        statusBadgeClass = "bg-amber-500/15 text-amber-300 border-amber-500/35";
+        statusDotClass = "bg-amber-400";
+      } else if (q.status === "Completed") {
+        statusBadgeClass = "bg-indigo-500/15 text-indigo-300 border-indigo-500/35";
+        statusDotClass = "bg-indigo-400";
+      } else if (q.status === "Failed") {
+        statusBadgeClass = "bg-rose-500/15 text-rose-300 border-rose-500/35";
+        statusDotClass = "bg-rose-400";
+      }
+
+      const closedOpacityClass = isClosed ? "opacity-75 hover:opacity-100" : "";
+
+      return `
+        <article class="bg-[#131c31] hover:bg-[#17223b] border border-[#23314d] ${leftBorderClass} rounded-xl p-4 sm:p-5 shadow-md shadow-black/25 transition-all ${closedOpacityClass}">
+          <!-- Top Row: Type Badge, Status Pill, Last Updated -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-md border ${typeBadgeClass}">
+                ${escapeHtml(q.type)}
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-md border ${statusBadgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${statusDotClass}"></span>
+                ${escapeHtml(q.status)}
+              </span>
+            </div>
+            ${
+              q.lastUpdated
+                ? `<span class="text-[11px] text-slate-400 bg-[#0b1020]/70 border border-[#23314d]/80 px-2 py-0.5 rounded-md">
+                    ${escapeHtml(q.lastUpdated)}
+                  </span>`
+                : ""
+            }
+          </div>
+
+          <!-- Quest Title -->
+          <h2 class="font-display text-lg sm:text-xl font-semibold text-slate-100 leading-snug">
+            ${escapeHtml(q.title)}
+          </h2>
+
+          <!-- Compact Metadata Row: Quest Giver & Location -->
+          <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-slate-400">
+            <div class="inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span class="text-slate-300 font-medium">${escapeHtml(q.questGiver)}</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>${escapeHtml(q.location)}</span>
+            </div>
+          </div>
+
+          <!-- Highlighted Current Objective Block -->
+          <div class="mt-4 p-3.5 rounded-lg bg-[#0b1020]/85 border border-[#23314d]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#2dd4bf] mb-1">
+              Current Objective
+            </div>
+            <p class="text-sm text-slate-200 leading-relaxed">
+              ${escapeHtml(q.currentObjective)}
+            </p>
+          </div>
+
+          <!-- Rewards / Stakes Line -->
+          <div class="mt-3.5 flex items-start gap-2 text-xs sm:text-sm text-slate-300">
+            <svg class="w-4 h-4 text-[#f5c542] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="8" cy="8" r="6"></circle>
+              <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
+              <path d="M7 6h1v4"></path>
+              <path d="m16.71 13.88.7.71-2.82 2.82"></path>
+            </svg>
+            <div>
+              <span class="text-slate-400 font-medium">Rewards / Stakes:</span>
+              <span class="text-slate-200 ml-1">${escapeHtml(q.rewardsStakes)}</span>
+            </div>
+          </div>
+
+          <!-- Expandable Lore & Session Notes Accordion -->
+          ${
+            hasLore
+              ? `<div class="mt-4 pt-3 border-t border-[#23314d]/70">
+                  <button
+                    type="button"
+                    onclick="toggleLore('${escapeAttr(q.title)}', '${cardId}')"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-[#f5c542] transition-colors cursor-pointer py-1"
+                    aria-expanded="${isExpanded}"
+                    aria-controls="drawer-${cardId}"
+                  >
+                    <svg id="chevron-${cardId}" class="w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                    <span>Lore &amp; Session Notes</span>
+                  </button>
+
+                  <div id="drawer-${cardId}" class="lore-drawer ${isExpanded ? "open" : ""}">
+                    <div class="lore-drawer-inner">
+                      <div class="mt-3 p-3.5 rounded-lg bg-[#0b1020]/65 border border-[#23314d]/70 text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2">
+                        ${formatLoreNotes(q.loreNotes)}
+                      </div>
+                    </div>
+                  </div>
+                </div>`
+              : ""
+          }
+        </article>
+      `;
+    }
+
+    /**
+     * Safely formats multi-paragraph free text and bullet points (- or • or *) into clean HTML.
+     */
+    function formatLoreNotes(text) {
+      const lines = text.split(/\r?\n/);
+      let html = "";
+      let inList = false;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          if (inList) {
+            html += "</ul>";
+            inList = false;
+          }
+          continue;
+        }
+
+        if (line.startsWith("- ") || line.startsWith("• ") || line.startsWith("* ")) {
+          if (!inList) {
+            html += '<ul class="list-disc list-inside space-y-1 text-slate-300 pl-1">';
+            inList = true;
+          }
+          html += `<li>${escapeHtml(line.slice(2))}</li>`;
+        } else {
+          if (inList) {
+            html += "</ul>";
+            inList = false;
+          }
+          html += `<p>${escapeHtml(line)}</p>`;
+        }
+      }
+
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    // ==================== DISCREET DATA SOURCE MODAL ====================
+    function openDataSourceModal() {
+      document.getElementById("customCsvUrlInput").value = state.activeUrl;
+      document.getElementById("modalStatusMsg").classList.add("hidden");
+      document.getElementById("dataSourceModal").classList.remove("hidden");
+    }
+
+    function closeDataSourceModal() {
+      document.getElementById("dataSourceModal").classList.add("hidden");
+    }
+
+    function showModalStatus(message, type) {
+      const el = document.getElementById("modalStatusMsg");
+      el.textContent = message;
+      el.classList.remove("hidden");
+      el.className =
+        type === "error"
+          ? "px-3 py-2 rounded-lg text-xs bg-rose-500/15 border border-rose-500/30 text-rose-300"
+          : "px-3 py-2 rounded-lg text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+    }
+
+    async function applyCustomSheetUrl() {
+      const input = document.getElementById("customCsvUrlInput").value.trim();
+      if (!input) {
+        showModalStatus("Please enter a published Google Sheet CSV URL.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("applyCustomUrlBtn");
+      btn.textContent = "Loading...";
+      btn.disabled = true;
+
+      const ok = await fetchAndRenderQuests(input, true);
+      btn.textContent = "Load CSV";
+      btn.disabled = false;
+
+      if (ok) {
+        localStorage.setItem(CUSTOM_URL_STORAGE_KEY, input);
+        showModalStatus("Custom CSV loaded successfully!", "success");
+      } else {
+        showModalStatus("Could not load that CSV URL. Check that it is published to the web as CSV.", "error");
+      }
+    }
+
+    async function restoreDefaultSheet() {
+      localStorage.removeItem(CUSTOM_URL_STORAGE_KEY);
+      document.getElementById("customCsvUrlInput").value = DEFAULT_SHEET_CSV_URL;
+      const ok = await fetchAndRenderQuests(DEFAULT_SHEET_CSV_URL, true);
+      if (ok) {
+        showModalStatus("Restored default Starlight's End campaign sheet.", "success");
+      }
+    }
+
+    // ==================== UTILITIES ====================
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = message;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
